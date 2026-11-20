@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 export default function LoginPage() {
   const navigate = useNavigate();
   const { session, isAdmin, loading } = useAuth();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -21,6 +21,17 @@ export default function LoginPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      // Accept either an email or a username
+      let email = identifier.trim();
+      if (!email.includes("@")) {
+        const { data, error: lookupErr } = await (supabase as any).rpc(
+          "get_admin_email_by_username",
+          { _username: email }
+        );
+        if (lookupErr || !data) throw new Error("Invalid username or password.");
+        email = String(data).toLowerCase();
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       // Verify admin
@@ -53,8 +64,17 @@ export default function LoginPage() {
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Label htmlFor="identifier">Email or username</Label>
+            <Input
+              id="identifier"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              required
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
